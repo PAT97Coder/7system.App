@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>_7system.Infrastructure</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.*">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\7system.Application\7system.Application.csproj" />
+    <ProjectReference Include="..\7system.Domain\7system.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>  <Reference Include="7SystemHelper">
+    <HintPath>lib\7SystemHelper\win-x64\7SystemHelper.dll</HintPath>
+    <Private>true</Private>
+  </Reference>
+  <Content Include="lib\7SystemHelper\win-x64\7SystemHelper.Native.dll" Link="7SystemHelper.Native.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
+</Project>
