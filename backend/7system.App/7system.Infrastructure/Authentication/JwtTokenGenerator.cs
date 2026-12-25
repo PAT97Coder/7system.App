@@ -1,13 +1,14 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using _7system.Application.Interfaces;
+﻿using _7system.Application.Interfaces;
 using _7system.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace _7system.Infrastructure.Auth;
 
+/// <summary>Tạo access token JWT có chữ ký từ dữ liệu người dùng đã xác thực.</summary>
 public sealed class JwtTokenGenerator : ITokenService
 {
     private readonly IConfiguration _config;
@@ -32,10 +33,9 @@ public sealed class JwtTokenGenerator : ITokenService
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyValue));
-        var issuerValue = issuer;
-        var audienceValue = audience;
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+        // Sử dụng UTC để thời điểm hết hạn token không phụ thuộc múi giờ máy chủ.
         var expiresAt = DateTime.UtcNow.AddMinutes(expirationMinutes);
 
         var claims = new[]
@@ -46,8 +46,8 @@ public sealed class JwtTokenGenerator : ITokenService
         };
 
         var token = new JwtSecurityToken(
-            issuer: issuerValue,
-            audience: audienceValue,
+            issuer: issuer,
+            audience: audience,
             claims: claims,
             expires: expiresAt,
             signingCredentials: creds

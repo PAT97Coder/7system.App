@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using _7system.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using _7system.Domain.Entities;
 
 namespace _7system.Infrastructure.Persistence;
 

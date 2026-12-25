@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace _7system.Application.DTOs;
 
+/// <summary>Thông tin đăng nhập được gửi đến endpoint login.</summary>
 public sealed record LoginRequest
 {
     [Required]
@@ -24,10 +25,3 @@ public sealed record UserProfileResponse(
     string? DisplayName,
     string? DisplayNameVn
 );
-
-public sealed record ApiResponse<T>(bool Success, T? Data, string? Message)
-{
-    public static ApiResponse<T> Ok(T data) => new(true, data, null);
-
-    public static ApiResponse<T> Fail(string message) => new(false, default, message);
-}

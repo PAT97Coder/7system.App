@@ -1,6 +1,10 @@
 # .NET build artifacts
 **/bin/
 **/obj/
+**/publish/
+**/out/
+**/.build-check/
+**/7system.App/**/backend/
 .vs/
 
 # Local environment and secrets
@@ -20,3 +24,6 @@ appsettings.Development.json
 
 # EF Core local tool state
 .dotnet/
+
+# Completed planning artifacts
+docs/superpowers/

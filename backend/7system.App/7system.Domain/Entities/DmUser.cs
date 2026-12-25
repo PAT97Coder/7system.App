@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace _7system.Domain.Entities;
+﻿namespace _7system.Domain.Entities;
 
 public partial class DmUser
 {
