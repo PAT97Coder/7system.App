@@ -27,3 +27,15 @@ appsettings.Development.json
 
 # Completed planning artifacts
 docs/superpowers/
+
+# Next.js / Frontend
+**/node_modules/
+**/.next/
+**/dist/
+**/build/
+**/coverage/
+**/next-env.d.ts
+**/*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

@@ -14,10 +14,18 @@ namespace _7system.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IWebHostEnvironment _environment;
+    private readonly IConfiguration _configuration;
+    private const string AccessTokenCookieName = "access_token";
 
-    public AuthController(IAuthService authService)
+    public AuthController(
+        IAuthService authService,
+        IWebHostEnvironment environment,
+        IConfiguration configuration)
     {
         _authService = authService;
+        _environment = environment;
+        _configuration = configuration;
     }
 
     /// <summary>Đăng nhập và cấp JWT access token.</summary>
@@ -33,10 +41,41 @@ public class AuthController : ControllerBase
             // Giữ thông báo lỗi thông tin đăng nhập chung để không tiết lộ giá trị nào không hợp lệ.
             return Unauthorized(ApiResponse<LoginResponse>.Fail("Sai tài khoản hoặc mật khẩu."));
 
-        return Ok(ApiResponse<LoginResponse>.Success(result, "Đăng nhập thành công"));
+        var expirationMinutes = int.TryParse(_configuration["Jwt:ExpirationMinutes"], out var mins) && mins > 0
+            ? mins
+            : 60;
+
+        Response.Cookies.Append(AccessTokenCookieName, result.AccessToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !_environment.IsDevelopment(),
+            SameSite = SameSiteMode.Lax,
+            Path = "/",
+            MaxAge = TimeSpan.FromMinutes(expirationMinutes)
+        });
+
+        // Ẩn AccessToken khỏi JSON response để trình duyệt/JS không đọc được.
+        var safeResult = result with { AccessToken = string.Empty };
+        return Ok(ApiResponse<LoginResponse>.Success(safeResult, "Đăng nhập thành công"));
     }
 
-    /// <summary>Lấy thông tin người dùng hiện tại.</summary>
+    /// <summary>Đăng xuất và xóa HttpOnly cookie chứa JWT.</summary>
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public ActionResult<ApiResponse<object?>> Logout()
+    {
+        Response.Cookies.Delete(AccessTokenCookieName, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !_environment.IsDevelopment(),
+            SameSite = SameSiteMode.Lax,
+            Path = "/"
+        });
+
+        return Ok(ApiResponse<object?>.Success(null, "Đăng xuất thành công"));
+    }
+
+    /// <summary>Lấy thông tin người dùng hiện tại.</summary>   
     [Authorize]
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<UserProfileResponse>>> Me(

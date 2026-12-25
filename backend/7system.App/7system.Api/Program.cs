@@ -40,7 +40,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 // Rate limiting chạy trước authentication/authorization để từ chối sớm các request lạm dụng.
 app.UseRateLimiter();
 app.UseAuthentication();
