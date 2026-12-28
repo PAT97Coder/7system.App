@@ -7,15 +7,6 @@ using _7system.Infrastructure.Persistence;
 using _7system.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
-var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
-    ?? Environments.Production;
-
-// Chỉ đọc biến môi trường cục bộ khi development; production sử dụng cấu hình được quản lý.
-if (string.Equals(environment, Environments.Development, StringComparison.OrdinalIgnoreCase))
-{
-    DotNetEnv.Env.TraversePath().Load();
-}
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services

@@ -28,6 +28,11 @@ appsettings.Development.json
 # Completed planning artifacts
 docs/superpowers/
 
+# Local text and Markdown notes
+Note.txt
+equipment-inspection-pwa-database.md
+CLAUDE.md
+
 # Next.js / Frontend
 **/node_modules/
 **/.next/
