@@ -51,13 +51,19 @@ public sealed class DeviceServiceTests
         {
             Device = new Dt319Device
             {
-                Id = 1, DeviceCode = "D-1", Name = "Old", IdGroup = 1, IsActive = false
+                Id = 1,
+                DeviceCode = "D-1",
+                Name = "Old",
+                IdGroup = 1,
+                IsActive = false
             }
         };
 
         var result = await new DeviceService(repository).UpdateAsync(1, new UpdateDeviceRequest
         {
-            DeviceCode = "D-1", Name = "Updated", IdGroup = 1
+            DeviceCode = "D-1",
+            Name = "Updated",
+            IdGroup = 1
         });
 
         Assert.False(result!.IsActive);

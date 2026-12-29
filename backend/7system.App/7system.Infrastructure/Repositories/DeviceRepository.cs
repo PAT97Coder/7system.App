@@ -1,8 +1,8 @@
+using _7system.Application.Common.Exceptions;
+using _7system.Application.Common.Models;
 using _7system.Application.Interfaces;
 using _7system.Domain.Entities;
 using _7system.Infrastructure.Persistence;
-using _7system.Application.Common.Exceptions;
-using _7system.Application.Common.Models;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
