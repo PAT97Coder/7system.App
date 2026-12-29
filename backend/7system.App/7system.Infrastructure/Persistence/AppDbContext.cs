@@ -11,6 +11,7 @@ public partial class AppDbContext : DbContext
     }
 
     public virtual DbSet<DmUser> DmUsers { get; set; }
+    public virtual DbSet<Dt319Device> Dt319Devices { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +64,20 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.SecondaryPassword)
                 .HasMaxLength(64)
                 .IsUnicode(false);
+        });
+
+        modelBuilder.Entity<Dt319Device>(entity =>
+        {
+            entity.ToTable("dt319_Device");
+            entity.HasIndex(e => e.DeviceCode).IsUnique();
+            entity.Property(e => e.DeviceCode).HasMaxLength(100).IsUnicode(false);
+            entity.Property(e => e.Name).HasMaxLength(255);
+            entity.Property(e => e.NameVn).HasMaxLength(255).HasColumnName("NameVN");
+            entity.Property(e => e.Location).HasMaxLength(255);
+            entity.Property(e => e.LocationVn).HasMaxLength(255).HasColumnName("LocationVN");
+            entity.Property(e => e.ManagerUserId).HasMaxLength(10).IsUnicode(false);
+            entity.Property(e => e.CreatedAt).HasColumnType("datetime2");
+            entity.Property(e => e.UpdatedAt).HasColumnType("datetime2");
         });
 
         OnModelCreatingPartial(modelBuilder);

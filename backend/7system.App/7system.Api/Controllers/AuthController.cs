@@ -32,7 +32,7 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     [HttpPost("login")]
     [EnableRateLimiting("login")]
-    public async Task<ActionResult<ApiResponse<LoginResponse>>> Login(
+    public async Task<IActionResult> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
@@ -62,7 +62,7 @@ public class AuthController : ControllerBase
     /// <summary>Đăng xuất và xóa HttpOnly cookie chứa JWT.</summary>
     [AllowAnonymous]
     [HttpPost("logout")]
-    public ActionResult<ApiResponse<object?>> Logout()
+    public IActionResult Logout()
     {
         Response.Cookies.Delete(AccessTokenCookieName, new CookieOptions
         {
@@ -78,7 +78,7 @@ public class AuthController : ControllerBase
     /// <summary>Lấy thông tin người dùng hiện tại.</summary>   
     [Authorize]
     [HttpGet("me")]
-    public async Task<ActionResult<ApiResponse<UserProfileResponse>>> Me(
+    public async Task<IActionResult> Me(
         CancellationToken cancellationToken)
     {
         // Hỗ trợ cả tên claim đã được ASP.NET ánh xạ và claim JWT `sub` gốc.

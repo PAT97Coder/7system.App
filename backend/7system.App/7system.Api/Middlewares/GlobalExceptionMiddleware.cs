@@ -1,3 +1,4 @@
+using _7system.Application.Common.Exceptions;
 using _7system.Application.Common.Models;
 
 namespace _7system.Api.Middlewares;
@@ -12,6 +13,30 @@ public sealed class GlobalExceptionMiddleware(
         try
         {
             await next(context);
+        }
+        catch (ValidationException validationException)
+        {
+            if (context.Response.HasStarted)
+                throw;
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            context.Response.ContentType = "application/json";
+
+            await context.Response.WriteAsJsonAsync(
+                ApiResponse<object>.Fail(validationException.Message));
+        }
+        catch (ConflictException conflictException)
+        {
+            if (context.Response.HasStarted)
+                throw;
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            context.Response.ContentType = "application/json";
+
+            await context.Response.WriteAsJsonAsync(
+                ApiResponse<object>.Fail(conflictException.Message));
         }
         catch (Exception exception)
         {

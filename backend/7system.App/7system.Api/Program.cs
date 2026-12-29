@@ -17,6 +17,8 @@ builder.Services
             builder.Configuration.GetConnectionString("DefaultConnection")))
     .AddScoped<IAuthService, AuthService>()
     .AddScoped<IAuthRepository, AuthRepository>()
+    .AddScoped<IDeviceService, DeviceService>()
+    .AddScoped<IDeviceRepository, DeviceRepository>()
     .AddScoped<ITokenService, JwtTokenGenerator>()
     .AddScoped<IPasswordVerifier, PasswordHasher>()
     .AddJwtAuthentication(builder.Configuration)
