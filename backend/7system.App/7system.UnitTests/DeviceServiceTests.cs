@@ -83,11 +83,95 @@ public sealed class DeviceServiceTests
         }));
     }
 
+    [Fact]
+    public async Task GetByIdAsync_UsesReadOnlyLookup()
+    {
+        var repository = new FakeDeviceRepository
+        {
+            Device = new Dt319Device { Id = 1, DeviceCode = "D-1", Name = "Device", IdGroup = 1 }
+        };
+
+        await new DeviceService(repository).GetByIdAsync(1);
+
+        Assert.Equal(1, repository.ReadOnlyLookupCount);
+        Assert.Equal(0, repository.TrackedLookupCount);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UsesTrackedLookup()
+    {
+        var repository = new FakeDeviceRepository
+        {
+            Device = new Dt319Device { Id = 1, DeviceCode = "D-1", Name = "Device", IdGroup = 1 }
+        };
+
+        await new DeviceService(repository).UpdateAsync(1, new UpdateDeviceRequest
+        {
+            DeviceCode = "D-1",
+            Name = "Updated",
+            IdGroup = 1
+        });
+
+        Assert.Equal(1, repository.TrackedLookupCount);
+        Assert.Equal(0, repository.ReadOnlyLookupCount);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_UsesTrackedLookup()
+    {
+        var repository = new FakeDeviceRepository
+        {
+            Device = new Dt319Device { Id = 1, DeviceCode = "D-1", Name = "Device", IdGroup = 1 }
+        };
+
+        await new DeviceService(repository).DeleteAsync(1);
+
+        Assert.Equal(1, repository.TrackedLookupCount);
+        Assert.Equal(0, repository.ReadOnlyLookupCount);
+    }
+
+    [Fact]
+    public async Task CreateAsync_RejectsUnknownGroup()
+    {
+        var repository = new FakeDeviceRepository { GroupExists = false };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(() =>
+            new DeviceService(repository).CreateAsync(new CreateDeviceRequest
+            {
+                DeviceCode = "D-1",
+                Name = "Device",
+                IdGroup = 99
+            }));
+
+        Assert.Contains("Nhóm", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RejectsUnknownGroup()
+    {
+        var repository = new FakeDeviceRepository
+        {
+            Device = new Dt319Device { Id = 1, DeviceCode = "D-1", Name = "Device", IdGroup = 1 },
+            GroupExists = false
+        };
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            new DeviceService(repository).UpdateAsync(1, new UpdateDeviceRequest
+            {
+                DeviceCode = "D-1",
+                Name = "Device",
+                IdGroup = 99
+            }));
+    }
+
     private sealed class FakeDeviceRepository : IDeviceRepository
     {
         public Dt319Device? Device { get; set; }
         public PagedResult<Dt319Device> PagedResult { get; set; } = new();
         public PaginationRequest? LastPagination { get; private set; }
+        public bool GroupExists { get; set; } = true;
+        public int TrackedLookupCount { get; private set; }
+        public int ReadOnlyLookupCount { get; private set; }
 
         public Task<PagedResult<Dt319Device>> GetAllAsync(int? idGroup, bool? isActive, string? search, PaginationRequest pagination, CancellationToken ct = default)
         {
@@ -95,9 +179,20 @@ public sealed class DeviceServiceTests
             return Task.FromResult(PagedResult);
         }
 
-        public Task<Dt319Device?> GetByIdAsync(long id, CancellationToken ct = default) => Task.FromResult(Device);
+        public Task<Dt319Device?> GetByIdAsync(long id, CancellationToken ct = default)
+        {
+            ReadOnlyLookupCount++;
+            return Task.FromResult(Device);
+        }
+
+        public Task<Dt319Device?> GetTrackedByIdAsync(long id, CancellationToken ct = default)
+        {
+            TrackedLookupCount++;
+            return Task.FromResult(Device);
+        }
         public Task<bool> ExistsByCodeAsync(string deviceCode, long? excludeId = null, CancellationToken ct = default) => Task.FromResult(false);
         public Task<bool> UserExistsAsync(string userId, CancellationToken ct = default) => Task.FromResult(true);
+        public Task<bool> GroupExistsAsync(int groupId, CancellationToken ct = default) => Task.FromResult(GroupExists);
         public Task<Dt319Device> AddAsync(Dt319Device device, CancellationToken ct = default) => Task.FromResult(device);
         public Task UpdateAsync(Dt319Device device, CancellationToken ct = default) => Task.CompletedTask;
         public Task DeleteAsync(Dt319Device device, CancellationToken ct = default) => Task.CompletedTask;

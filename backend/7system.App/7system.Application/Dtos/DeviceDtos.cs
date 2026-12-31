@@ -20,8 +20,12 @@ public record DeviceDto(
     DateTime UpdatedAt
 );
 
-/// <summary>Dữ liệu đầu vào khi tạo mới thiết bị.</summary>
-public class CreateDeviceRequest
+/// <summary>
+/// Các trường dùng chung giữa request tạo mới và cập nhật thiết bị.
+/// Không khai báo IsActive ở đây vì ngữ nghĩa khác nhau giữa create (mặc định bật)
+/// và update (null = giữ nguyên trạng thái hiện tại).
+/// </summary>
+public abstract class DeviceRequestBase
 {
     [Required]
     [MaxLength(100)]
@@ -52,12 +56,16 @@ public class CreateDeviceRequest
     public DateOnly? LastInspectionDate { get; set; }
 
     public DateOnly? NextInspectionDate { get; set; }
+}
 
+/// <summary>Dữ liệu đầu vào khi tạo mới thiết bị.</summary>
+public class CreateDeviceRequest : DeviceRequestBase
+{
     public bool IsActive { get; set; } = true;
 }
 
-/// <summary>Dữ liệu đầu vào khi cập nhật thiết bị.</summary>
-public class UpdateDeviceRequest : CreateDeviceRequest
+/// <summary>Dữ liệu đầu vào khi cập nhật thiết bị. IsActive = null nghĩa là giữ nguyên trạng thái.</summary>
+public class UpdateDeviceRequest : DeviceRequestBase
 {
-    public new bool? IsActive { get; set; }
+    public bool? IsActive { get; set; }
 }

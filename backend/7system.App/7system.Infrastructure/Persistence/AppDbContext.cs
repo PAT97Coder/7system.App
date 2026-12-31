@@ -84,6 +84,9 @@ public partial class AppDbContext : DbContext
         {
             entity.ToTable("dm_GroupUser");
             entity.HasKey(e => e.Id);
+            // Enforce one membership per user/group at the database boundary.
+            // The service pre-check remains for a clearer response in the normal path.
+            entity.HasIndex(e => new { e.IdGroup, e.IdUser }).IsUnique();
             entity.Property(e => e.IdUser).HasMaxLength(10).IsUnicode(false);
         });
 

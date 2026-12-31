@@ -85,6 +85,11 @@ public sealed class GroupServiceTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(Group);
 
+        public Task<DmGroup?> GetTrackedByIdAsync(
+            int id,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(Group);
+
         public Task<bool> DepartmentExistsAsync(
             string idDept,
             CancellationToken cancellationToken = default) =>

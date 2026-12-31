@@ -34,6 +34,7 @@ public sealed class GroupService(IGroupRepository groupRepository) : IGroupServi
         int id,
         CancellationToken cancellationToken = default)
     {
+        ValidateGroupId(id);
         var group = await groupRepository.GetByIdAsync(id, cancellationToken);
         if (group is null)
             return null;
@@ -47,7 +48,7 @@ public sealed class GroupService(IGroupRepository groupRepository) : IGroupServi
         CancellationToken cancellationToken = default)
     {
         ValidateRequest(request);
-        var idDept = Normalize(request.IdDept);
+        var idDept = string.IsNullOrWhiteSpace(request.IdDept) ? null : request.IdDept.Trim();
         await ValidateDepartmentAsync(idDept, cancellationToken);
 
         var group = new DmGroup();
@@ -62,12 +63,13 @@ public sealed class GroupService(IGroupRepository groupRepository) : IGroupServi
         UpdateGroupRequest request,
         CancellationToken cancellationToken = default)
     {
-        var group = await groupRepository.GetByIdAsync(id, cancellationToken);
+        ValidateGroupId(id);
+        var group = await groupRepository.GetTrackedByIdAsync(id, cancellationToken);
         if (group is null)
             return null;
 
         ValidateRequest(request);
-        var idDept = Normalize(request.IdDept);
+        var idDept = string.IsNullOrWhiteSpace(request.IdDept) ? null : request.IdDept.Trim();
         await ValidateDepartmentAsync(idDept, cancellationToken);
 
         ApplyRequest(group, request, idDept);
@@ -81,7 +83,8 @@ public sealed class GroupService(IGroupRepository groupRepository) : IGroupServi
         int id,
         CancellationToken cancellationToken = default)
     {
-        var group = await groupRepository.GetByIdAsync(id, cancellationToken);
+        ValidateGroupId(id);
+        var group = await groupRepository.GetTrackedByIdAsync(id, cancellationToken);
         if (group is null)
             return false;
 
@@ -103,6 +106,12 @@ public sealed class GroupService(IGroupRepository groupRepository) : IGroupServi
         }
     }
 
+    private static void ValidateGroupId(int id)
+    {
+        if (id <= 0)
+            throw new ValidationException("Id nhóm không hợp lệ.");
+    }
+
     private static void ValidateRequest(CreateGroupRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.DisplayName))
@@ -115,14 +124,11 @@ public sealed class GroupService(IGroupRepository groupRepository) : IGroupServi
         string? idDept)
     {
         group.DisplayName = request.DisplayName.Trim();
-        group.DisplayNameVn = Normalize(request.DisplayNameVn);
-        group.Describe = Normalize(request.Describe);
+        group.DisplayNameVn = string.IsNullOrWhiteSpace(request.DisplayNameVn) ? null : request.DisplayNameVn.Trim();
+        group.Describe = string.IsNullOrWhiteSpace(request.Describe) ? null : request.Describe.Trim();
         group.Prioritize = request.Prioritize;
         group.IdDept = idDept;
     }
-
-    private static string? Normalize(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static GroupDto MapToDto(DmGroup group, int userCount) => new(
         group.Id,

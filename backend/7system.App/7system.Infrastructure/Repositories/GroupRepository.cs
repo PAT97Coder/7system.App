@@ -36,7 +36,7 @@ public sealed class GroupRepository(AppDbContext context) : IGroupRepository
         var items = await query
             .OrderBy(group => group.Prioritize)
             .ThenBy(group => group.Id)
-            .Skip((pagination.Page - 1) * pagination.PageSize)
+            .Skip((int)Math.Min(pagination.Skip(), int.MaxValue))
             .Take(pagination.PageSize)
             .ToListAsync(cancellationToken);
 
@@ -51,6 +51,15 @@ public sealed class GroupRepository(AppDbContext context) : IGroupRepository
     }
 
     public Task<DmGroup?> GetByIdAsync(
+        int id,
+        CancellationToken cancellationToken = default) =>
+        context.DmGroups
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                group => group.Id == id,
+                cancellationToken);
+
+    public Task<DmGroup?> GetTrackedByIdAsync(
         int id,
         CancellationToken cancellationToken = default) =>
         context.DmGroups.FirstOrDefaultAsync(

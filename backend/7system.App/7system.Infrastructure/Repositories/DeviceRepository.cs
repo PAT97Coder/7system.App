@@ -37,7 +37,7 @@ public class DeviceRepository(AppDbContext context) : IDeviceRepository
         var totalCount = await query.CountAsync(ct);
         var items = await query
             .OrderByDescending(d => d.Id)
-            .Skip((pagination.Page - 1) * pagination.PageSize)
+            .Skip((int)Math.Min(pagination.Skip(), int.MaxValue))
             .Take(pagination.PageSize)
             .ToListAsync(ct);
 
@@ -52,6 +52,9 @@ public class DeviceRepository(AppDbContext context) : IDeviceRepository
     }
 
     public Task<Dt319Device?> GetByIdAsync(long id, CancellationToken ct = default) =>
+        context.Dt319Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct);
+
+    public Task<Dt319Device?> GetTrackedByIdAsync(long id, CancellationToken ct = default) =>
         context.Dt319Devices.FirstOrDefaultAsync(d => d.Id == id, ct);
 
     public Task<bool> ExistsByCodeAsync(string deviceCode, long? excludeId = null, CancellationToken ct = default) =>
@@ -61,6 +64,9 @@ public class DeviceRepository(AppDbContext context) : IDeviceRepository
 
     public Task<bool> UserExistsAsync(string userId, CancellationToken ct = default) =>
         context.DmUsers.AnyAsync(u => u.Id == userId, ct);
+
+    public Task<bool> GroupExistsAsync(int groupId, CancellationToken ct = default) =>
+        context.DmGroups.AnyAsync(group => group.Id == groupId, ct);
 
     public async Task<Dt319Device> AddAsync(Dt319Device device, CancellationToken ct = default)
     {
