@@ -18,14 +18,7 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
     {
         pagination = pagination.Normalize();
         var result = await deviceRepository.GetAllAsync(idGroup, isActive, search, pagination, cancellationToken);
-        return new PagedResult<DeviceDto>
-        {
-            Items = result.Items.Select(MapToDto).ToArray(),
-            PageIndex = result.PageIndex,
-            PageSize = result.PageSize,
-            TotalCount = result.TotalCount,
-            TotalPages = result.TotalPages
-        };
+        return result.Map(MapToDto);
     }
 
     public async Task<DeviceDto?> GetByIdAsync(long id, CancellationToken cancellationToken = default)

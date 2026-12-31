@@ -8,6 +8,9 @@ public sealed class ApiResponse<T>
 
     public T? Data { get; init; }
 
+    /// <summary>Mã định danh request để đối chiếu log server với lỗi người dùng thấy.</summary>
+    public string? CorrelationId { get; init; }
+
     public static ApiResponse<T> Success(T? data, string message = "Success") => new()
     {
         Status = "success",
@@ -15,17 +18,19 @@ public sealed class ApiResponse<T>
         Data = data
     };
 
-    public static ApiResponse<T> Fail(string message, T? data = default) => new()
+    public static ApiResponse<T> Fail(string message, T? data = default, string? correlationId = null) => new()
     {
         Status = "fail",
         Message = message,
-        Data = data
+        Data = data,
+        CorrelationId = correlationId
     };
 
-    public static ApiResponse<T> Error(string message = "Internal server error") => new()
+    public static ApiResponse<T> Error(string message = "Internal server error", string? correlationId = null) => new()
     {
         Status = "error",
         Message = message,
-        Data = default
+        Data = default,
+        CorrelationId = correlationId
     };
 }

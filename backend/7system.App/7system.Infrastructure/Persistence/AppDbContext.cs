@@ -11,6 +11,9 @@ public partial class AppDbContext : DbContext
     }
 
     public virtual DbSet<DmUser> DmUsers { get; set; }
+    public virtual DbSet<DmGroup> DmGroups { get; set; }
+    public virtual DbSet<DmGroupUser> DmGroupUsers { get; set; }
+    public virtual DbSet<DmDepartment> DmDepartments { get; set; }
     public virtual DbSet<Dt319Device> Dt319Devices { get; set; }
     public virtual DbSet<DmRole> DmRoles { get; set; }
     public virtual DbSet<DmUserRole> DmUserRoles { get; set; }
@@ -68,6 +71,32 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.SecondaryPassword)
                 .HasMaxLength(64)
                 .IsUnicode(false);
+        });
+
+        modelBuilder.Entity<DmGroup>(entity =>
+        {
+            entity.ToTable("dm_Group");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.DisplayName).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.DisplayNameVn).HasMaxLength(32).HasColumnName("DisplayNameVN");
+            entity.Property(e => e.Describe).HasMaxLength(128);
+            entity.Property(e => e.Prioritize).HasDefaultValue(0);
+            entity.Property(e => e.IdDept).HasMaxLength(8).IsUnicode(false);
+        });
+
+        modelBuilder.Entity<DmGroupUser>(entity =>
+        {
+            entity.ToTable("dm_GroupUser");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.IdUser).HasMaxLength(10).IsUnicode(false);
+        });
+
+        modelBuilder.Entity<DmDepartment>(entity =>
+        {
+            entity.ToTable("dm_Departments");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasMaxLength(4).IsUnicode(false);
+            entity.Property(e => e.DisplayNameVn).HasColumnName("DisplayNameVN");
         });
 
         modelBuilder.Entity<Dt319Device>(entity =>

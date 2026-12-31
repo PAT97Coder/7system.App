@@ -1,4 +1,3 @@
-using _7system.Api.Authorization;
 using _7system.Application.Common.Models;
 using _7system.Application.DTOs;
 using _7system.Application.Interfaces;
@@ -9,8 +8,7 @@ namespace _7system.Api.Controllers;
 
 /// <summary>Cung cấp các endpoint CRUD quản lý nhóm.</summary>
 [ApiController]
-[ConventionAuthorize]
-[CrudPermission("group")]
+[Authorize]
 [Route("api/groups")]
 public sealed class GroupsController(IGroupService groupService) : ControllerBase
 {

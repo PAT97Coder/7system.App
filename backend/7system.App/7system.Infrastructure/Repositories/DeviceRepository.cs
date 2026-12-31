@@ -1,14 +1,16 @@
+using _7system.Application.Common.Exceptions;
+using _7system.Application.Common.Models;
 using _7system.Application.Interfaces;
 using _7system.Domain.Entities;
 using _7system.Infrastructure.Persistence;
-using _7system.Application.Common.Exceptions;
-using _7system.Application.Common.Models;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace _7system.Infrastructure.Repositories;
 
-public class DeviceRepository(AppDbContext context) : IDeviceRepository
+public class DeviceRepository(
+    AppDbContext context,
+    ILogger<DeviceRepository> logger) : IDeviceRepository
 {
     public async Task<PagedResult<Dt319Device>> GetAllAsync(
         int? idGroup,
@@ -70,17 +72,34 @@ public class DeviceRepository(AppDbContext context) : IDeviceRepository
             await context.SaveChangesAsync(ct);
             return device;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException exception) when (DuplicateKeyDetector.IsDuplicateKey(exception))
         {
+            LogDuplicateKey(exception, "create", device.DeviceCode);
             throw new ConflictException($"Mã thiết bị '{device.DeviceCode}' đã tồn tại.");
         }
     }
 
     public async Task UpdateAsync(Dt319Device device, CancellationToken ct = default)
     {
-        context.Dt319Devices.Update(device);
-        await context.SaveChangesAsync(ct);
+        try
+        {
+            context.Dt319Devices.Update(device);
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException exception) when (DuplicateKeyDetector.IsDuplicateKey(exception))
+        {
+            LogDuplicateKey(exception, "update", device.DeviceCode);
+            throw new ConflictException($"Mã thiết bị '{device.DeviceCode}' đã tồn tại.");
+        }
     }
+
+    private void LogDuplicateKey(Exception exception, string operation, string deviceCode) =>
+        logger.LogWarning(
+            exception,
+            "Duplicate device code detected on {Operation}: {DeviceCode} (SQL error {SqlErrorNumber})",
+            operation,
+            deviceCode,
+            DuplicateKeyDetector.GetSqlErrorNumber(exception));
 
     public async Task DeleteAsync(Dt319Device device, CancellationToken ct = default)
     {

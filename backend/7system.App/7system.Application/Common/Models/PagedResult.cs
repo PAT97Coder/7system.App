@@ -11,4 +11,13 @@ public sealed class PagedResult<T>
     public int TotalCount { get; init; }
 
     public int TotalPages { get; init; }
+
+    public PagedResult<TResult> Map<TResult>(Func<T, TResult> map) => new()
+    {
+        Items = Items.Select(map).ToArray(),
+        PageIndex = PageIndex,
+        PageSize = PageSize,
+        TotalCount = TotalCount,
+        TotalPages = TotalPages
+    };
 }
