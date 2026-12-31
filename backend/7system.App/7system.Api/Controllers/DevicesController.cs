@@ -1,3 +1,4 @@
+using _7system.Api.Authorization;
 using _7system.Application.Common.Models;
 using _7system.Application.DTOs;
 using _7system.Application.Interfaces;
@@ -8,7 +9,8 @@ namespace _7system.Api.Controllers;
 
 /// <summary>Cung cấp các endpoint CRUD quản lý thiết bị thuộc module 319.</summary>
 [ApiController]
-[Authorize]
+[ConventionAuthorize]
+[CrudPermission("device")]
 [Route("api/319/devices")]
 public class DevicesController(IDeviceService deviceService) : ControllerBase
 {

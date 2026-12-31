@@ -18,8 +18,13 @@ public sealed class JwtTokenGenerator : ITokenService
         _config = config;
     }
 
-    public TokenResult CreateToken(DmUser user)
+    public Task<TokenResult> CreateTokenAsync(
+        DmUser user,
+        IReadOnlyCollection<string> permissions,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var keyValue = _config["Jwt:Key"]
             ?? throw new InvalidOperationException("Jwt:Key is missing.");
         var issuer = _config["Jwt:Issuer"]
@@ -34,27 +39,28 @@ public sealed class JwtTokenGenerator : ITokenService
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyValue));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        // Sử dụng UTC để thời điểm hết hạn token không phụ thuộc múi giờ máy chủ.
         var expiresAt = DateTime.UtcNow.AddMinutes(expirationMinutes);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id),
-            new Claim(ClaimTypes.Name, user.DisplayName ?? user.Id),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Sub, user.Id),
+            new(ClaimTypes.Name, user.DisplayName ?? user.Id),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        claims.AddRange(permissions
+            .Where(permission => !string.IsNullOrWhiteSpace(permission))
+            .Distinct(StringComparer.Ordinal)
+            .Select(permission => new Claim("permission", permission)));
 
         var token = new JwtSecurityToken(
             issuer: issuer,
             audience: audience,
             claims: claims,
             expires: expiresAt,
-            signingCredentials: creds
-        );
+            signingCredentials: creds);
 
-        return new TokenResult(
+        return Task.FromResult(new TokenResult(
             new JwtSecurityTokenHandler().WriteToken(token),
-            expiresAt);
+            expiresAt));
     }
 }

@@ -12,6 +12,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<DmUser> DmUsers { get; set; }
     public virtual DbSet<Dt319Device> Dt319Devices { get; set; }
+    public virtual DbSet<DmRole> DmRoles { get; set; }
+    public virtual DbSet<DmUserRole> DmUserRoles { get; set; }
+    public virtual DbSet<Dm319Permission> Dm319Permissions { get; set; }
+    public virtual DbSet<Dm319RolePermission> Dm319RolePermissions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
