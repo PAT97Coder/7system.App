@@ -5,6 +5,7 @@ namespace _7system.Application.Services;
 
 public sealed class AuthService(
     IAuthRepository authRepository,
+    IPermissionRepository permissionRepository,
     ITokenService tokenService,
     IPasswordVerifier passwordVerifier) : IAuthService
 {
@@ -22,7 +23,8 @@ public sealed class AuthService(
         if (!passwordVerifier.Verify(request.Password, user.SecondaryPassword))
             return null;
 
-        var tokenResult = tokenService.CreateToken(user);
+        var permissions = await permissionRepository.GetUserPermissionCodesAsync(user.Id, cancellationToken);
+        var tokenResult = await tokenService.CreateTokenAsync(user, permissions, cancellationToken);
 
         return new LoginResponse(
             tokenResult.AccessToken,

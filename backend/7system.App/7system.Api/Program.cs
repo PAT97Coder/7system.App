@@ -1,10 +1,12 @@
-﻿using _7system.Api.Extensions;
+﻿using _7system.Api.Authorization;
+using _7system.Api.Extensions;
 using _7system.Api.Middlewares;
 using _7system.Application.Interfaces;
 using _7system.Application.Services;
 using _7system.Infrastructure.Auth;
 using _7system.Infrastructure.Persistence;
 using _7system.Infrastructure.Repositories;
+using _7system.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +19,10 @@ builder.Services
             builder.Configuration.GetConnectionString("DefaultConnection")))
     .AddScoped<IAuthService, AuthService>()
     .AddScoped<IAuthRepository, AuthRepository>()
+    .AddScoped<IPermissionRepository, PermissionRepository>()
+    .AddScoped<IPermissionSynchronizer, PermissionSynchronizer>()
+    .AddScoped<PermissionDiscovery>()
+    .AddScoped<ConventionAuthorizeAttribute>()
     .AddScoped<IDeviceService, DeviceService>()
     .AddScoped<IDeviceRepository, DeviceRepository>()
     .AddScoped<ITokenService, JwtTokenGenerator>()
@@ -43,5 +49,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var discovery = scope.ServiceProvider.GetRequiredService<PermissionDiscovery>();
+    var synchronizer = scope.ServiceProvider.GetRequiredService<IPermissionSynchronizer>();
+    await synchronizer.SynchronizeAsync(discovery.DiscoverAll(), app.Lifetime.ApplicationStopping);
+}
 
 app.Run();

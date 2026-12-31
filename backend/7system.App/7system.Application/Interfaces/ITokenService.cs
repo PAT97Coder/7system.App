@@ -6,5 +6,8 @@ public sealed record TokenResult(string AccessToken, DateTime ExpiresAtUtc);
 
 public interface ITokenService
 {
-    TokenResult CreateToken(DmUser user);
+    Task<TokenResult> CreateTokenAsync(
+        DmUser user,
+        IReadOnlyCollection<string> permissions,
+        CancellationToken cancellationToken = default);
 }

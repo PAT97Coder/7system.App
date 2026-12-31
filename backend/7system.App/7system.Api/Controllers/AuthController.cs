@@ -1,4 +1,5 @@
-﻿using _7system.Application.Common.Models;
+﻿using _7system.Api.Authorization;
+using _7system.Application.Common.Models;
 using _7system.Application.DTOs;
 using _7system.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -76,7 +77,9 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>Lấy thông tin người dùng hiện tại.</summary>   
-    [Authorize]
+    [ConventionAuthorize]
+    [CrudPermission("profile")]
+    [PermissionAction("view_own")]
     [HttpGet("me")]
     public async Task<IActionResult> Me(
         CancellationToken cancellationToken)
