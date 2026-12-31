@@ -94,6 +94,49 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IdUser).HasMaxLength(10).IsUnicode(false);
         });
 
+        modelBuilder.Entity<DmRole>(entity =>
+        {
+            entity.ToTable("dm_Role");
+            entity.HasKey(e => e.Id).HasName("PK__dm_Role__3214EC074E104B8E");
+            entity.Property(e => e.DisplayName).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.DisplayNameVn).HasMaxLength(32).HasColumnName("DisplayNameVN");
+            entity.Property(e => e.Describe).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<DmUserRole>(entity =>
+        {
+            entity.ToTable("dm_UserRole");
+            entity.HasKey(e => e.Id).HasName("PK__dm_UserR__3214EC07DA7A625A");
+            entity.Property(e => e.IdUser).HasMaxLength(10).IsUnicode(false).IsRequired();
+            entity.Property(e => e.IdRole).IsRequired();
+        });
+
+        modelBuilder.Entity<Dm319Permission>(entity =>
+        {
+            entity.ToTable("dm319_Permission");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.Property(e => e.Code).HasMaxLength(64).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Name).HasMaxLength(128).IsRequired();
+            entity.Property(e => e.Module).HasMaxLength(64).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(256);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<Dm319RolePermission>(entity =>
+        {
+            entity.ToTable("dm319_RolePermission");
+            entity.HasKey(e => new { e.IdRole, e.IdPermission });
+            entity.HasOne(e => e.Role)
+                .WithMany()
+                .HasForeignKey(e => e.IdRole)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Permission)
+                .WithMany()
+                .HasForeignKey(e => e.IdPermission)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<DmDepartment>(entity =>
         {
             entity.ToTable("dm_Departments");
