@@ -27,7 +27,6 @@ public sealed class GroupUserRepository(
 
     public async Task<PagedResult<GroupUserDto>> GetAllAsync(int groupId, string? search, PaginationRequest pagination, CancellationToken cancellationToken = default)
     {
-        pagination = pagination.Normalize();
         var query = from membership in context.DmGroupUsers.AsNoTracking()
                     join user in context.DmUsers.AsNoTracking() on membership.IdUser equals user.Id
                     where membership.IdGroup == groupId
@@ -51,7 +50,7 @@ public sealed class GroupUserRepository(
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query
             .OrderBy(item => item.UserId)
-            .Skip((pagination.Page - 1) * pagination.PageSize)
+            .Skip((int)Math.Min(pagination.Skip(), int.MaxValue))
             .Take(pagination.PageSize)
             .Select(item => new GroupUserDto(
                 item.MembershipId,

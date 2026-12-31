@@ -36,6 +36,9 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
         if (await deviceRepository.ExistsByCodeAsync(code, null, cancellationToken))
             throw new ConflictException($"Mã thiết bị '{code}' đã tồn tại.");
 
+        if (!await deviceRepository.GroupExistsAsync(request.IdGroup, cancellationToken))
+            throw new ValidationException("Nhóm không tồn tại.");
+
         if (!string.IsNullOrWhiteSpace(request.ManagerUserId)
             && !await deviceRepository.UserExistsAsync(request.ManagerUserId.Trim(), cancellationToken))
             throw new ValidationException("Người quản lý không tồn tại.");
@@ -44,7 +47,8 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
         var device = new Dt319Device
         {
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
+            IsActive = request.IsActive
         };
         ApplyRequest(device, request, code);
 
@@ -57,7 +61,7 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
         UpdateDeviceRequest request,
         CancellationToken cancellationToken = default)
     {
-        var device = await deviceRepository.GetByIdAsync(id, cancellationToken);
+        var device = await deviceRepository.GetTrackedByIdAsync(id, cancellationToken);
         if (device is null)
             return null;
 
@@ -67,6 +71,9 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
         {
             throw new ConflictException($"Mã thiết bị '{code}' đã tồn tại.");
         }
+
+        if (!await deviceRepository.GroupExistsAsync(request.IdGroup, cancellationToken))
+            throw new ValidationException("Nhóm không tồn tại.");
 
         if (!string.IsNullOrWhiteSpace(request.ManagerUserId)
             && !await deviceRepository.UserExistsAsync(request.ManagerUserId.Trim(), cancellationToken))
@@ -83,7 +90,7 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
 
     public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default)
     {
-        var device = await deviceRepository.GetByIdAsync(id, cancellationToken);
+        var device = await deviceRepository.GetTrackedByIdAsync(id, cancellationToken);
         if (device is null)
             return false;
 
@@ -92,7 +99,7 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
     }
 
     // Áp dụng dữ liệu từ request vào entity dùng chung cho cả tạo mới và cập nhật.
-    private static void ValidateRequest(CreateDeviceRequest request)
+    private static void ValidateRequest(DeviceRequestBase request)
     {
         if (string.IsNullOrWhiteSpace(request.DeviceCode) || string.IsNullOrWhiteSpace(request.Name))
             throw new ValidationException("Mã thiết bị và tên thiết bị không được để trống.");
@@ -103,21 +110,18 @@ public sealed class DeviceService(IDeviceRepository deviceRepository) : IDeviceS
             throw new ValidationException("Ngày kiểm tra tiếp theo không được trước ngày kiểm tra gần nhất.");
     }
 
-    private static void ApplyRequest(Dt319Device device, CreateDeviceRequest request, string normalizedCode)
+    private static void ApplyRequest(Dt319Device device, DeviceRequestBase request, string normalizedCode)
     {
         device.DeviceCode = normalizedCode;
         device.Name = request.Name.Trim();
-        device.NameVn = request.NameVn?.Trim();
-        device.Location = request.Location?.Trim();
-        device.LocationVn = request.LocationVn?.Trim();
+        device.NameVn = string.IsNullOrWhiteSpace(request.NameVn) ? null : request.NameVn.Trim();
+        device.Location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim();
+        device.LocationVn = string.IsNullOrWhiteSpace(request.LocationVn) ? null : request.LocationVn.Trim();
         device.IdGroup = request.IdGroup;
-        device.ManagerUserId = request.ManagerUserId?.Trim();
+        device.ManagerUserId = string.IsNullOrWhiteSpace(request.ManagerUserId) ? null : request.ManagerUserId.Trim();
         device.InspectionCycleType = request.InspectionCycleType;
         device.LastInspectionDate = request.LastInspectionDate;
         device.NextInspectionDate = request.NextInspectionDate;
-        device.IsActive = request is UpdateDeviceRequest update && update.IsActive.HasValue
-            ? update.IsActive.Value
-            : request.IsActive;
     }
 
     private static DeviceDto MapToDto(Dt319Device d) => new(

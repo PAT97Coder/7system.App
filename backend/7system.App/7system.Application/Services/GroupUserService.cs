@@ -10,23 +10,36 @@ public sealed class GroupUserService(IGroupUserRepository repository) : IGroupUs
 {
     public async Task<PagedResult<GroupUserDto>?> GetAllAsync(int groupId, string? search, PaginationRequest pagination, CancellationToken cancellationToken = default)
     {
+        ValidateGroupId(groupId);
         if (!await repository.GroupExistsAsync(groupId, cancellationToken))
             return null;
-        return await repository.GetAllAsync(groupId, search, pagination, cancellationToken);
+        return await repository.GetAllAsync(groupId, search, pagination.Normalize(), cancellationToken);
     }
 
-    public Task<GroupUserDto?> GetByUserIdAsync(int groupId, string userId, CancellationToken cancellationToken = default) =>
-        repository.GetByUserIdAsync(groupId, userId.Trim(), cancellationToken);
+    public Task<GroupUserDto?> GetByUserIdAsync(int groupId, string userId, CancellationToken cancellationToken = default)
+    {
+        ValidateGroupId(groupId);
+        return repository.GetByUserIdAsync(groupId, userId.Trim(), cancellationToken);
+    }
 
     public async Task<GroupUserDto> CreateAsync(int groupId, CreateGroupUserRequest request, CancellationToken cancellationToken = default)
     {
+        ValidateGroupId(groupId);
         var userId = await ValidateRequestAsync(groupId, request.UserId, null, cancellationToken);
         var membership = await repository.AddAsync(new DmGroupUser { IdGroup = groupId, IdUser = userId }, cancellationToken);
-        return (await repository.GetByUserIdAsync(groupId, membership.IdUser, cancellationToken))!;
+
+        // Read-back sau insert: nếu không đọc được bản ghi vừa tạo thì dữ liệu không nhất quán,
+        // trả lỗi rõ ràng thay vì để null lọt xuống controller.
+        var created = await repository.GetByUserIdAsync(groupId, membership.IdUser, cancellationToken);
+        if (created is null)
+            throw new ValidationException("Không thể đọc lại thành viên vừa thêm vào nhóm.");
+
+        return created;
     }
 
     public async Task<GroupUserDto?> UpdateAsync(int groupId, string userId, UpdateGroupUserRequest request, CancellationToken cancellationToken = default)
     {
+        ValidateGroupId(groupId);
         var membership = await repository.GetByUserIdAsync(groupId, userId.Trim(), cancellationToken);
         if (membership is null)
             return null;
@@ -35,8 +48,17 @@ public sealed class GroupUserService(IGroupUserRepository repository) : IGroupUs
         return await repository.GetByUserIdAsync(groupId, normalizedUserId, cancellationToken);
     }
 
-    public Task<bool> DeleteAsync(int groupId, string userId, CancellationToken cancellationToken = default) =>
-        repository.DeleteAsync(groupId, userId.Trim(), cancellationToken);
+    public Task<bool> DeleteAsync(int groupId, string userId, CancellationToken cancellationToken = default)
+    {
+        ValidateGroupId(groupId);
+        return repository.DeleteAsync(groupId, userId.Trim(), cancellationToken);
+    }
+
+    private static void ValidateGroupId(int groupId)
+    {
+        if (groupId <= 0)
+            throw new ValidationException("Id nhóm không hợp lệ.");
+    }
 
     private async Task<string> ValidateRequestAsync(int groupId, string userId, int? excludeId, CancellationToken cancellationToken)
     {
