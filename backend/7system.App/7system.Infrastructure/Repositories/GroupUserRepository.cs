@@ -1,13 +1,17 @@
+using _7system.Application.Common.Exceptions;
 using _7system.Application.Common.Models;
 using _7system.Application.DTOs;
 using _7system.Application.Interfaces;
 using _7system.Domain.Entities;
 using _7system.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace _7system.Infrastructure.Repositories;
 
-public sealed class GroupUserRepository(AppDbContext context) : IGroupUserRepository
+public sealed class GroupUserRepository(
+    AppDbContext context,
+    ILogger<GroupUserRepository> logger) : IGroupUserRepository
 {
     public Task<bool> GroupExistsAsync(int groupId, CancellationToken cancellationToken = default) =>
         context.DmGroups.AnyAsync(group => group.Id == groupId, cancellationToken);
@@ -76,16 +80,41 @@ public sealed class GroupUserRepository(AppDbContext context) : IGroupUserReposi
 
     public async Task<DmGroupUser> AddAsync(DmGroupUser membership, CancellationToken cancellationToken = default)
     {
-        context.DmGroupUsers.Add(membership);
-        await context.SaveChangesAsync(cancellationToken);
-        return membership;
+        try
+        {
+            context.DmGroupUsers.Add(membership);
+            await context.SaveChangesAsync(cancellationToken);
+            return membership;
+        }
+        catch (DbUpdateException exception) when (DuplicateKeyDetector.IsDuplicateKey(exception))
+        {
+            LogDuplicateKey(exception, "add", membership.IdGroup, membership.IdUser);
+            throw new ConflictException("User đã thuộc nhóm.");
+        }
     }
 
     public async Task UpdateAsync(DmGroupUser membership, CancellationToken cancellationToken = default)
     {
-        context.DmGroupUsers.Update(membership);
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            context.DmGroupUsers.Update(membership);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DuplicateKeyDetector.IsDuplicateKey(exception))
+        {
+            LogDuplicateKey(exception, "update", membership.IdGroup, membership.IdUser);
+            throw new ConflictException("User đã thuộc nhóm.");
+        }
     }
+
+    private void LogDuplicateKey(Exception exception, string operation, int groupId, string userId) =>
+        logger.LogWarning(
+            exception,
+            "Duplicate group membership detected on {Operation}: group {GroupId}, user {UserId} (SQL error {SqlErrorNumber})",
+            operation,
+            groupId,
+            userId,
+            DuplicateKeyDetector.GetSqlErrorNumber(exception));
 
     public async Task<bool> DeleteAsync(int groupId, string userId, CancellationToken cancellationToken = default)
     {
